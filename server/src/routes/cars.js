@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { parseVnDateTime } from '../services/pricing.js';
 
 const router = Router();
 
@@ -19,8 +20,8 @@ router.get('/cars', async (req, res) => {
   const minPrice = req.query.minPrice ? Number(req.query.minPrice) : null;
   const maxPrice = req.query.maxPrice ? Number(req.query.maxPrice) : null;
   const availableOnly = req.query.availableOnly !== 'false';
-  const from = req.query.from ? new Date(String(req.query.from)) : null;
-  const to = req.query.to ? new Date(String(req.query.to)) : null;
+  const from = req.query.from ? parseVnDateTime(req.query.from) : null;
+  const to = req.query.to ? parseVnDateTime(req.query.to) : null;
   const sort = String(req.query.sort || 'default');
   const page = Math.max(1, Number(req.query.page || 1));
   const limit = Math.min(50, Math.max(1, Number(req.query.limit || 9)));
@@ -72,7 +73,8 @@ router.get('/cars', async (req, res) => {
     params.push(from.toISOString(), to.toISOString());
     const toIdx = params.length;
     const fromIdx = params.length - 1;
-    activeBookingExpr = `EXISTS (SELECT 1 FROM rental_orders o WHERE o.vehicle_id = v.id AND o.status IN ('PENDING_PAYMENT','PAID','RENTING','RETURN_REQUESTED') AND o.start_at < $${toIdx} AND o.end_at > $${fromIdx})`;
+    // Include 1-hour turnaround buffer between consecutive rentals (e.g. 12:00 return -> ready at 13:00)
+    activeBookingExpr = `EXISTS (SELECT 1 FROM rental_orders o WHERE o.vehicle_id = v.id AND o.status IN ('PENDING_PAYMENT','PAID','RENTING','RETURN_REQUESTED') AND o.start_at < ($${toIdx}::timestamptz + INTERVAL '1 hour') AND (o.end_at + INTERVAL '1 hour') > $${fromIdx}::timestamptz)`;
     if (availableOnly) {
       conditions.push(`NOT (${activeBookingExpr})`);
     }
@@ -130,18 +132,34 @@ router.get('/cars/:id/availability', async (req, res) => {
   if (car.status !== 'AVAILABLE') {
     return res.json({ available: false, reason: 'Xe hiện không sẵn sàng cho thuê.' });
   }
-  const from = new Date(String(req.query.from || ''));
-  const to = new Date(String(req.query.to || ''));
+  const from = parseVnDateTime(req.query.from);
+  const to = parseVnDateTime(req.query.to);
   if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to <= from) {
     return res.status(400).json({ message: 'Khoảng thời gian không hợp lệ.' });
   }
-  const overlap = await pool.query(
-    `SELECT 1 FROM rental_orders
-     WHERE vehicle_id = $1 AND status IN ('PENDING_PAYMENT','PAID','RENTING','RETURN_REQUESTED')
-       AND start_at < $3 AND end_at > $2 LIMIT 1`,
-    [car.id, from.toISOString(), to.toISOString()],
-  );
-  return res.json({ available: overlap.rowCount === 0 });
+  const [overlap, slotsRes] = await Promise.all([
+    pool.query(
+      `SELECT start_at, end_at FROM rental_orders
+       WHERE vehicle_id = $1 AND status IN ('PENDING_PAYMENT','PAID','RENTING','RETURN_REQUESTED')
+         AND start_at < ($3::timestamptz + INTERVAL '1 hour') AND (end_at + INTERVAL '1 hour') > $2::timestamptz
+       LIMIT 1`,
+      [car.id, from.toISOString(), to.toISOString()],
+    ),
+    pool.query(
+      `SELECT start_at, end_at FROM rental_orders
+       WHERE vehicle_id = $1 AND status IN ('PENDING_PAYMENT','PAID','RENTING','RETURN_REQUESTED')
+         AND end_at > NOW()
+       ORDER BY start_at ASC
+       LIMIT 5`,
+      [car.id],
+    ),
+  ]);
+  const available = overlap.rowCount === 0;
+  return res.json({
+    available,
+    reason: available ? '' : 'Xe đã có lịch đặt trong khung giờ này (cần tối thiểu 1 giờ chuẩn bị/vệ sinh giữa 2 chuyến).',
+    bookedSlots: slotsRes.rows,
+  });
 });
 
 router.patch('/cars/:id/status', requireAuth, requireRole('ROLE_STAFF', 'ROLE_ADMIN'), async (req, res) => {

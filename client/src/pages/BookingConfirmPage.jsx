@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/home/Navbar.jsx';
 import Footer from '../components/home/Footer.jsx';
+import DateTime24Input from '../components/common/DateTime24Input.jsx';
 import { getCarDetail } from '../lib/carApi.js';
 import { getBookingQuote, createBooking } from '../lib/bookingApi.js';
 import { getMyEkyc } from '../lib/ekycApi.js';
@@ -163,14 +164,14 @@ export default function BookingConfirmPage() {
                 <span className="text-[11px] text-slate-500">Múi giờ Việt Nam (GMT+7)</span>
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="block">
-                  <span className="mb-1 block text-xs text-slate-500">Ngày giờ nhận xe *</span>
-                  <input type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-carent" />
-                </label>
-                <label className="block">
-                  <span className="mb-1 block text-xs text-slate-500">Ngày giờ trả xe *</span>
-                  <input type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-carent" />
-                </label>
+                <div className="block">
+                  <span className="mb-1 block text-xs text-slate-500">Ngày giờ nhận xe (24h) *</span>
+                  <DateTime24Input value={startAt} onChange={setStartAt} />
+                </div>
+                <div className="block">
+                  <span className="mb-1 block text-xs text-slate-500">Ngày giờ trả xe (24h) *</span>
+                  <DateTime24Input value={endAt} onChange={setEndAt} />
+                </div>
               </div>
               {quote && (
                 <p className="mt-3 text-xs font-semibold text-carent">

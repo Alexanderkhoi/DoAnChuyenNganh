@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/home/Navbar.jsx';
 import Footer from '../components/home/Footer.jsx';
+import DateTime24Input from '../components/common/DateTime24Input.jsx';
 import { checkCarAvailability, getCarDetail } from '../lib/carApi.js';
 import { getBookingQuote } from '../lib/bookingApi.js';
 import { createCarReview, getCarReviews } from '../lib/extraApi.js';
@@ -101,7 +102,9 @@ export default function CarDetailPage() {
       .then(([qRes, aRes]) => {
         setQuote(qRes.quote);
         setAvailable(Boolean(aRes.available));
-        setQuoteError(aRes.available ? '' : 'Xe đã có lịch đặt trong khoảng thời gian này.');
+        setQuoteError(
+          aRes.available ? '' : aRes.reason || 'Xe đã có lịch đặt trong khoảng thời gian này.',
+        );
       })
       .catch((err) => {
         setQuote(null);
@@ -437,24 +440,14 @@ export default function CarDetailPage() {
             </div>
 
             <div className="mt-4 space-y-3">
-              <label className="block">
-                <span className="mb-1 block text-xs text-slate-500">Nhận xe</span>
-                <input
-                  type="datetime-local"
-                  value={startAt}
-                  onChange={(e) => setStartAt(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-carent"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs text-slate-500">Trả xe</span>
-                <input
-                  type="datetime-local"
-                  value={endAt}
-                  onChange={(e) => setEndAt(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-carent"
-                />
-              </label>
+              <div className="block">
+                <span className="mb-1 block text-xs text-slate-500">Nhận xe (24h)</span>
+                <DateTime24Input value={startAt} onChange={setStartAt} />
+              </div>
+              <div className="block">
+                <span className="mb-1 block text-xs text-slate-500">Trả xe (24h)</span>
+                <DateTime24Input value={endAt} onChange={setEndAt} />
+              </div>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-slate-700">
                   Địa điểm nhận xe <span className="text-red-500">*</span>

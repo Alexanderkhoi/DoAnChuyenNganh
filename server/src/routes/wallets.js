@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import { pool } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { createNotification } from '../services/notify.js';
+import { sendWalletOtp } from '../email.js';
 
 const router = Router();
 
@@ -31,10 +32,17 @@ router.post('/wallets/request-otp', requireAuth, async (req, res) => {
     [req.user.id, provider, accountIdentifier, accountName, otpCode],
   );
 
+  try {
+    await sendWalletOtp(req.user.email, otpCode, { provider, accountIdentifier });
+  } catch (err) {
+    await pool.query('DELETE FROM wallet_otp_sessions WHERE id = $1', [rows[0].id]).catch(() => {});
+    console.error('Wallet OTP email error:', err.message);
+    return res.status(503).json({ message: 'Không thể gửi mã OTP về email. Vui lòng kiểm tra cấu hình SMTP.' });
+  }
+
   return res.status(201).json({
     session: rows[0],
-    sandboxOtpHint: otpCode,
-    message: 'Mã OTP có hiệu lực trong 2 phút.',
+    message: `Đã gửi mã OTP về email ${req.user.email}. Mã có hiệu lực trong 2 phút.`,
   });
 });
 

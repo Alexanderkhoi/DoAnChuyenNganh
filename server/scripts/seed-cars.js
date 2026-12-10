@@ -2,6 +2,7 @@ import 'dotenv/config';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import bcrypt from 'bcryptjs';
 import { pool } from '../src/db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -156,7 +157,31 @@ async function run() {
     }
   }
 
-  console.log(`Seeded ${CARS_SEED.length} cars, content pages, and FAQs.`);
+  const DEMO_USERS = [
+    { fullName: 'Quản trị viên CARRENT AI', email: 'admin@carrentai.vn', phone: '0905000001', password: 'Admin@123', role: 'ROLE_ADMIN', ekycStatus: 'APPROVED' },
+    { fullName: 'Nhân viên hỗ trợ CARRENT AI', email: 'staff@carrentai.vn', phone: '0905000002', password: 'Staff@123', role: 'ROLE_STAFF', ekycStatus: 'APPROVED' },
+    { fullName: 'Nguyễn Văn Khách', email: 'khachhang@carrentai.vn', phone: '0905000003', password: 'Customer@123', role: 'ROLE_CUSTOMER', ekycStatus: 'NONE' },
+  ];
+
+  for (const u of DEMO_USERS) {
+    const hash = await bcrypt.hash(u.password, 12);
+    const uRes = await pool.query(
+      `INSERT INTO users (full_name, email, phone, password_hash, role, is_active)
+       VALUES ($1, $2, $3, $4, $5, TRUE)
+       ON CONFLICT (email) DO NOTHING
+       RETURNING id`,
+      [u.fullName, u.email, u.phone, hash, u.role],
+    );
+    const userId = uRes.rows[0]?.id || (await pool.query('SELECT id FROM users WHERE email = $1', [u.email])).rows[0]?.id;
+    if (userId) {
+      await pool.query(
+        `INSERT INTO customer_profiles (user_id, ekyc_status) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING`,
+        [userId, u.ekycStatus],
+      );
+    }
+  }
+
+  console.log(`Seeded ${CARS_SEED.length} cars, content pages, FAQs, and demo users.`);
 }
 
 run()

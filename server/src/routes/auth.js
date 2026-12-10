@@ -148,22 +148,66 @@ router.post('/auth/login', async (req, res) => {
   }
 });
 
+async function verifyGoogleProfile({ credential, accessToken }) {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (credential) {
+    try {
+      const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: clientId });
+      return ticket.getPayload();
+    } catch (err) {
+      // Fallback to Google's tokeninfo endpoint when container/host clock skew triggers iat/exp rejection
+      const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        throw new Error(`verifyIdToken (${err?.message || 'failed'}) & tokeninfo (${res.status}): ${body}`);
+      }
+      const payload = await res.json();
+      if (payload.aud !== clientId && payload.azp !== clientId) {
+        throw new Error(`Google token audience mismatch: ${payload.aud}`);
+      }
+      return payload;
+    }
+  }
+  if (accessToken) {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) {
+      throw new Error(`Google userinfo failed (${res.status})`);
+    }
+    return res.json();
+  }
+  return null;
+}
+
 router.post('/auth/google', async (req, res) => {
   if (!process.env.GOOGLE_CLIENT_ID) return res.status(503).json({ message: 'Chưa cấu hình GOOGLE_CLIENT_ID.' });
-  if (!req.body.credential) return res.status(400).json({ message: 'Thiếu thông tin Google.' });
+  const credential = req.body.credential || req.body.idToken;
+  const accessToken = req.body.accessToken;
+  if (!credential && !accessToken) return res.status(400).json({ message: 'Thiếu thông tin Google.' });
+
   try {
-    const ticket = await googleClient.verifyIdToken({ idToken: req.body.credential, audience: process.env.GOOGLE_CLIENT_ID });
-    const profile = ticket.getPayload();
-    if (!profile?.email || !profile.email_verified) return res.status(401).json({ message: 'Google chưa xác minh email.' });
+    const profile = await verifyGoogleProfile({ credential, accessToken });
+    const emailVerified = profile?.email_verified === true || profile?.email_verified === 'true';
+    if (!profile?.email || !emailVerified) return res.status(401).json({ message: 'Google chưa xác minh email.' });
+
     const { rows } = await pool.query(
-      `INSERT INTO users (full_name,email,google_id) VALUES ($1,$2,$3)
+      `INSERT INTO users (full_name, email, google_id) VALUES ($1, $2, $3)
        ON CONFLICT (email) DO UPDATE SET google_id = COALESCE(users.google_id, EXCLUDED.google_id)
-       RETURNING id,full_name,email,phone,role,is_active`,
+       RETURNING id, full_name, email, phone, role, is_active`,
       [profile.name || profile.email.split('@')[0], profile.email.toLowerCase(), profile.sub],
+    );
+    if (rows[0].is_active === false) {
+      return res.status(403).json({ message: 'Tài khoản của bạn đã bị vô hiệu hóa.' });
+    }
+    await pool.query(
+      `INSERT INTO customer_profiles (user_id, ekyc_status) VALUES ($1, 'NONE') ON CONFLICT (user_id) DO NOTHING`,
+      [rows[0].id],
     );
     setSession(res, rows[0]);
     return res.json({ user: publicUser(rows[0]) });
-  } catch {
+  } catch (err) {
+    console.error('Google auth verification failed:', err?.message || err);
     return res.status(401).json({ message: 'Không xác minh được Google token.' });
   }
 });

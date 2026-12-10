@@ -10,7 +10,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./server/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     ports:
-      - "5432:5432"
+      - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d carrent_ai"]
       interval: 5s
@@ -30,6 +30,7 @@ services:
     environment:
       PORT: 4000
       NODE_ENV: production
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       DATABASE_URL: postgresql://postgres:password@postgres:5432/carrent_ai
       CLIENT_URL: http://localhost:8080
     volumes:
@@ -43,7 +44,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_URL: ""
-        VITE_GOOGLE_CLIENT_ID: ""
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-797574986377-kfh7q112lupftc0h6gjbba5pv2s919f0.apps.googleusercontent.com}
     restart: unless-stopped
     depends_on:
       - server

@@ -34,9 +34,9 @@ export default function WalletsPage() {
     setNotice('');
     try {
       const res = await requestWalletOtp({ provider, accountIdentifier, accountName });
-      setOtpSession({ ...res.session, hint: res.sandboxOtpHint });
+      setOtpSession(res.session);
       setSecondsLeft(120);
-      setNotice(`Mã OTP (Sandbox): ${res.sandboxOtpHint} — có hiệu lực trong 2 phút.`);
+      setNotice(res.message || 'Đã gửi mã OTP về email của bạn. Mã có hiệu lực trong 2 phút.');
     } catch (err) {
       setError(err.message);
     }

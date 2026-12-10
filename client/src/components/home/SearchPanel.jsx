@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import DateTime24Input from '../common/DateTime24Input.jsx';
 
 export default function SearchPanel() {
   const navigate = useNavigate();
@@ -35,24 +36,14 @@ export default function SearchPanel() {
             className="h-12 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-carent"
           />
         </label>
-        <label className="block">
-          <span className="mb-1.5 block text-xs text-slate-500">Ngày giờ nhận</span>
-          <input
-            type="datetime-local"
-            value={pickup}
-            onChange={(e) => setPickup(e.target.value)}
-            className="h-12 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-carent"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-xs text-slate-500">Ngày giờ trả</span>
-          <input
-            type="datetime-local"
-            value={dropoff}
-            onChange={(e) => setDropoff(e.target.value)}
-            className="h-12 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-carent"
-          />
-        </label>
+        <div className="block">
+          <span className="mb-1.5 block text-xs text-slate-500">Ngày giờ nhận (24h)</span>
+          <DateTime24Input value={pickup} onChange={setPickup} />
+        </div>
+        <div className="block">
+          <span className="mb-1.5 block text-xs text-slate-500">Ngày giờ trả (24h)</span>
+          <DateTime24Input value={dropoff} onChange={setDropoff} />
+        </div>
         <label className="block">
           <span className="mb-1.5 block text-xs text-slate-500">Loại xe</span>
           <select

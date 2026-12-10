@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { requireAuth, requireEkycApproved, requireRole } from '../middleware/auth.js';
-import { calculateQuote } from '../services/pricing.js';
+import { calculateQuote, parseVnDateTime } from '../services/pricing.js';
 import { evaluatePromoCode } from './promotions.js';
 import { createNotification } from '../services/notify.js';
 
@@ -45,8 +45,16 @@ router.post('/bookings', requireAuth, async (req, res) => {
 
   const pickupType = req.body.pickupType === 'DELIVERY' ? 'DELIVERY' : 'BRANCH';
   const pickupAddress = String(req.body.pickupAddress || vehicle.location || '').trim();
-  const receiverName = String(req.body.receiverName || req.user.full_name || '').trim();
-  const receiverPhone = String(req.body.receiverPhone || req.user.phone || '').trim();
+  const receiverName = (
+    req.body.receiverName !== undefined
+      ? String(req.body.receiverName)
+      : String(req.user.full_name || '')
+  ).trim();
+  const receiverPhone = (
+    req.body.receiverPhone !== undefined
+      ? String(req.body.receiverPhone)
+      : String(req.user.phone || '')
+  ).trim();
   const depositMethod = String(req.body.depositMethod || 'CASH_TRANSFER').trim();
   const rawNote = String(req.body.note || '').trim();
 
@@ -86,8 +94,13 @@ router.post('/bookings', requireAuth, async (req, res) => {
     promoCode = promoRes.promo?.promo_code || '';
   }
 
-  const startIso = new Date(req.body.startAt).toISOString();
-  const endIso = new Date(req.body.endAt).toISOString();
+  const startDate = parseVnDateTime(req.body.startAt);
+  const endDate = parseVnDateTime(req.body.endAt);
+  if (startDate.getTime() < Date.now() - 5 * 60 * 1000) {
+    return res.status(400).json({ message: 'Thời gian nhận xe không được ở trong quá khứ.' });
+  }
+  const startIso = startDate.toISOString();
+  const endIso = endDate.toISOString();
   const timeoutMins = Number(process.env.BOOKING_PAYMENT_TIMEOUT_MINUTES || 15);
   const code = `CR-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
 
@@ -97,13 +110,15 @@ router.post('/bookings', requireAuth, async (req, res) => {
     const overlap = await client.query(
       `SELECT 1 FROM rental_orders
        WHERE vehicle_id = $1 AND status IN ('PENDING_PAYMENT','PAID','RENTING','RETURN_REQUESTED')
-         AND start_at < $3 AND end_at > $2
+         AND start_at < ($3::timestamptz + INTERVAL '1 hour') AND (end_at + INTERVAL '1 hour') > $2::timestamptz
        FOR UPDATE`,
       [vehicle.id, startIso, endIso],
     );
     if (overlap.rowCount) {
       await client.query('ROLLBACK');
-      return res.status(409).json({ message: 'Xe đã có lịch đặt trùng khoảng thời gian này.' });
+      return res.status(409).json({
+        message: 'Xe đã có lịch đặt trùng khoảng thời gian này (cần tối thiểu 1 giờ vệ sinh/chuẩn bị giữa 2 chuyến).',
+      });
     }
 
     const { rows } = await client.query(

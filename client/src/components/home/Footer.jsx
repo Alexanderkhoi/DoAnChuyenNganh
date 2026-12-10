@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 
 export default function Footer() {
   return (
-    <footer className="bg-[#102a59] py-8 text-white">
-      <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-5 text-sm sm:flex-row sm:items-center lg:px-8">
+    <footer className="bg-[#102a59] pb-24 pt-8 text-white sm:py-8">
+      <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-5 text-sm sm:flex-row sm:items-center sm:pr-48 lg:px-8 lg:pr-56">
         <div>
           <Link to="/" className="font-extrabold tracking-tight">
             CARRENT <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px]">AI</span>

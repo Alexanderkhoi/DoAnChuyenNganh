@@ -104,13 +104,32 @@ export default function ChatWidget() {
   return (
     <div className="fixed bottom-5 right-5 z-40">
       {!open ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="rounded-full bg-carent px-5 py-3 text-xs font-bold text-white shadow-lg hover:bg-[#0d244f]"
-        >
-          Trợ lý CARRENT AI
-        </button>
+        <div className="flex flex-col items-end gap-2.5">
+          <a
+            href="https://zalo.me/0375839301"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Chat Zalo 0375 839 301"
+            className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-[#0068ff] to-[#0099ff] py-2 pl-2 pr-4 text-xs font-bold text-white shadow-[0_8px_22px_rgba(0,104,255,0.35)] ring-2 ring-white/90 transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(0,104,255,0.45)]"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[10px] font-black tracking-tight text-[#0068ff]">
+              Zalo
+            </span>
+            <span>Chat Zalo</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="group flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#102a59] via-[#173d82] to-[#2353a8] py-2 pl-2 pr-4 text-xs font-bold text-white shadow-[0_10px_28px_rgba(16,42,89,0.4)] ring-2 ring-white/90 transition hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(16,42,89,0.5)]"
+          >
+            <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-[11px] font-extrabold tracking-tight text-white ring-1 ring-white/30">
+              AI
+              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#102a59]" />
+            </span>
+            <span>Trợ lý CARRENT AI</span>
+          </button>
+        </div>
       ) : (
         <div className="flex h-[520px] w-[350px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-[390px]">
           <div className="flex items-center justify-between bg-[#102a59] px-4 py-3 text-white">

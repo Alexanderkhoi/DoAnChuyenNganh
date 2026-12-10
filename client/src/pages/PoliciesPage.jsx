@@ -342,14 +342,6 @@ export default function PoliciesPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2.5 print:hidden">
             <a
-              href="https://zalo.me/0375839301"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-lg bg-[#0099ff] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#0084dd]"
-            >
-              Zalo Chat ngay
-            </a>
-            <a
               href="tel:19006868"
               className="rounded-lg bg-carent px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#0d244f]"
             >

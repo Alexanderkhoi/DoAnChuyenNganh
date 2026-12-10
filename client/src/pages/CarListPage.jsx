@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/home/Navbar.jsx';
 import Footer from '../components/home/Footer.jsx';
+import DateTime24Input from '../components/common/DateTime24Input.jsx';
 import { getCarTypes, getCars } from '../lib/carApi.js';
 import { formatVnd, resolveAssetUrl } from '../lib/api.js';
 import { useFavorites } from '../lib/favorites.js';
@@ -159,24 +160,14 @@ export default function CarListPage() {
                 className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-carent"
               />
             </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-slate-500">Ngày, giờ nhận xe</span>
-              <input
-                type="datetime-local"
-                value={from}
-                onChange={(e) => { setFrom(e.target.value); setPage(1); }}
-                className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-carent"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-slate-500">Ngày, giờ trả xe</span>
-              <input
-                type="datetime-local"
-                value={to}
-                onChange={(e) => { setTo(e.target.value); setPage(1); }}
-                className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-carent"
-              />
-            </label>
+            <div className="block">
+              <span className="mb-1 block text-xs text-slate-500">Ngày, giờ nhận xe (24h)</span>
+              <DateTime24Input value={from} onChange={(val) => { setFrom(val); setPage(1); }} />
+            </div>
+            <div className="block">
+              <span className="mb-1 block text-xs text-slate-500">Ngày, giờ trả xe (24h)</span>
+              <DateTime24Input value={to} onChange={(val) => { setTo(val); setPage(1); }} />
+            </div>
             <label className="block">
               <span className="mb-1 block text-xs text-slate-500">Loại xe</span>
               <select

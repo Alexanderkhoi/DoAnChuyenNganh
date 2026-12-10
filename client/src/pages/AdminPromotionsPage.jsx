@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AdminLayout from '../components/layout/AdminLayout.jsx';
+import DateTime24Input from '../components/common/DateTime24Input.jsx';
 import { createAdminPromotion, deleteAdminPromotion, getAdminPromotions, toggleAdminPromotion } from '../lib/extraApi.js';
 import { formatDateTime, formatVnd } from '../lib/api.js';
 
@@ -42,7 +43,7 @@ export default function AdminPromotionsPage() {
             <label className="block"><span className="mb-1 block text-xs text-slate-500">Giảm tối đa (VND)</span><input type="number" value={form.maxDiscountAmount} onChange={(e) => setForm({ ...form, maxDiscountAmount: Number(e.target.value) })} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" /></label>
           </div>
           <label className="block"><span className="mb-1 block text-xs text-slate-500">Đơn tối thiểu (VND)</span><input type="number" value={form.minBookingValue} onChange={(e) => setForm({ ...form, minBookingValue: Number(e.target.value) })} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" /></label>
-          <label className="block"><span className="mb-1 block text-xs text-slate-500">Ngày hết hạn</span><input type="datetime-local" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" /></label>
+          <div className="block"><span className="mb-1 block text-xs text-slate-500">Ngày hết hạn (24h)</span><DateTime24Input value={form.endDate} onChange={(val) => setForm({ ...form, endDate: val })} /></div>
           {error && <p className="rounded-lg bg-red-50 p-2.5 text-xs text-red-700">{error}</p>}
           <button type="submit" className="rounded-lg bg-carent px-4 py-2 text-xs font-semibold text-white">Tạo mã</button>
         </form>

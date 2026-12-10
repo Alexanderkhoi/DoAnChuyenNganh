@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AccountLayout from '../components/layout/AccountLayout.jsx';
 import OrderTimeline from '../components/orders/OrderTimeline.jsx';
+import DateTime24Input from '../components/common/DateTime24Input.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getBookingDetail, submitBookingRequest } from '../lib/bookingApi.js';
 import { formatDateTime, formatVnd, resolveAssetUrl } from '../lib/api.js';
@@ -226,7 +227,7 @@ export default function OrderDetailPage() {
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
             <h2 className="text-lg font-bold text-slate-900">Yêu cầu gia hạn thuê xe</h2>
             <div className="mt-4 space-y-4">
-              <label className="block"><span className="mb-1 block text-xs text-slate-500">Thời gian trả xe mới *</span><input type="datetime-local" value={newEndAt} onChange={(e) => setNewEndAt(e.target.value)} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" /></label>
+              <div className="block"><span className="mb-1 block text-xs text-slate-500">Thời gian trả xe mới (24h) *</span><DateTime24Input value={newEndAt} onChange={setNewEndAt} /></div>
               <label className="block"><span className="mb-1 block text-xs text-slate-500">Ghi chú</span><textarea rows="2" value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-lg border border-slate-200 p-3 text-sm" /></label>
             </div>
             <div className="mt-5 flex justify-end gap-2">

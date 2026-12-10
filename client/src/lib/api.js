@@ -43,5 +43,5 @@ export function formatDateTime(value) {
   if (!value) return '—';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+  return d.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short', hour12: false });
 }

@@ -5,8 +5,10 @@ export function isVnpayConfigured() {
 }
 
 function formatVnpDate(date = new Date()) {
+  // VNPay requires Vietnam time (GMT+7) regardless of server/container timezone (Docker defaults to UTC)
+  const vnTime = new Date(date.getTime() + 7 * 60 * 60 * 1000);
   const pad = (n) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+  return `${vnTime.getUTCFullYear()}${pad(vnTime.getUTCMonth() + 1)}${pad(vnTime.getUTCDate())}${pad(vnTime.getUTCHours())}${pad(vnTime.getUTCMinutes())}${pad(vnTime.getUTCSeconds())}`;
 }
 
 function sortObject(obj) {
